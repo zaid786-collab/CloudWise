@@ -1,0 +1,204 @@
+@import "tailwindcss";
+
+:root {
+  --cw-ivory: #F5F2E9;
+  --cw-paper: #FBF9F4;
+  --cw-paper-pure: #FFFFFF;
+  --cw-sage: #E6E9DF;
+  --cw-sage-hover: #DCE1D4;
+  --cw-forest: #315C48;
+  --cw-forest-deep: #244536;
+  --cw-terracotta: #D98B55;
+  --cw-terracotta-soft: #F3E5D8;
+  --cw-ochre: #C2A878;
+  --cw-charcoal: #292D29;
+  --cw-charcoal-muted: #5A6059;
+  --cw-charcoal-subtle: #787E76;
+  --cw-border: rgba(41, 45, 41, 0.11);
+  --cw-border-strong: rgba(41, 45, 41, 0.19);
+  --cw-shadow-sm: 0 1px 2px rgba(41, 45, 41, 0.04);
+  --cw-shadow-card: 0 1px 2px rgba(41, 45, 41, 0.04), 0 10px 28px -16px rgba(41, 45, 41, 0.1);
+}
+
+@theme inline {
+  --color-background: var(--cw-ivory);
+  --color-foreground: var(--cw-charcoal);
+  --color-paper: var(--cw-paper);
+  --color-sage: var(--cw-sage);
+  --color-forest: var(--cw-forest);
+  --color-terracotta: var(--cw-terracotta);
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-display: var(--font-manrope), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+  html {
+    background-color: var(--cw-ivory);
+    color: var(--cw-charcoal);
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--cw-ivory);
+    color: var(--cw-charcoal);
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  h1, h2, h3, h4, .font-editorial {
+    font-family: var(--font-display);
+    letter-spacing: -0.022em;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Editorial card surface with subtle border and soft shadow */
+.cw-card {
+  background-color: var(--cw-paper);
+  border: 1px solid var(--cw-border);
+  border-radius: 16px;
+  box-shadow: var(--cw-shadow-card);
+  transition: border-color 180ms ease, box-shadow 220ms ease, transform 220ms ease;
+}
+
+.cw-card-interactive:hover {
+  border-color: var(--cw-border-strong);
+  box-shadow: 0 2px 4px rgba(41, 45, 41, 0.05), 0 14px 32px -16px rgba(41, 45, 41, 0.14);
+}
+
+.cw-surface-sage {
+  background-color: var(--cw-sage);
+  border: 1px solid rgba(49, 92, 72, 0.1);
+  border-radius: 14px;
+}
+
+/* Accessible focus rings */
+:is(a, button, input, select, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--cw-forest);
+  outline-offset: 2px;
+}
+
+/* Container-aware responsive table (modern-web-guidance pattern) */
+.cw-table-region {
+  overflow: auto;
+  max-inline-size: 100%;
+  container-type: inline-size;
+  scrollbar-gutter: stable;
+}
+
+.cw-comparison-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  text-align: left;
+}
+
+.cw-comparison-table thead {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+  background-color: var(--cw-sage);
+}
+
+.cw-comparison-table tbody th {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+  background-color: var(--cw-paper);
+}
+
+.cw-comparison-table tbody tr:hover th,
+.cw-comparison-table tbody tr:hover td {
+  background-color: #F3F1E8;
+}
+
+@container (width < 640px) {
+  .cw-comparison-table,
+  .cw-comparison-table thead,
+  .cw-comparison-table tbody,
+  .cw-comparison-table tr,
+  .cw-comparison-table th,
+  .cw-comparison-table td {
+    display: block;
+  }
+
+  .cw-comparison-table thead {
+    display: none;
+  }
+
+  .cw-comparison-table tbody tr {
+    margin-block-end: 0.875rem;
+    border: 1px solid var(--cw-border);
+    border-radius: 12px;
+    background-color: var(--cw-paper);
+    overflow: hidden;
+  }
+
+  .cw-comparison-table tbody th {
+    position: static;
+    background-color: var(--cw-sage);
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--cw-border);
+  }
+
+  .cw-comparison-table tbody td {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.625rem 1rem;
+    border-bottom: 1px solid rgba(41, 45, 41, 0.06);
+  }
+
+  .cw-comparison-table tbody td:last-child {
+    border-bottom: none;
+  }
+
+  .cw-comparison-table tbody td::before {
+    content: attr(data-label);
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    color: var(--cw-charcoal-subtle);
+  }
+}
+
+/* Subtle custom scrollbars matching Warm Ivory */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(41, 45, 41, 0.16);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(49, 92, 72, 0.35);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  body {
+    background-color: #ffffff !important;
+  }
+  .cw-card {
+    box-shadow: none !important;
+    break-inside: avoid;
+  }
+}

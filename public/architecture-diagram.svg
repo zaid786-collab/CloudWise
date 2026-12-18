@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 440" fill="none">
+  <rect width="960" height="440" rx="18" fill="#F5F2E9" />
+  <rect x="24" y="24" width="912" height="392" rx="14" fill="#FBF9F4" stroke="#292D29" stroke-opacity="0.14" />
+
+  <text x="52" y="64" fill="#315C48" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="700" letter-spacing="1.5">CLOUDWISE · TECHNICAL ARCHITECTURE (PROBLEM 2)</text>
+  <text x="52" y="92" fill="#292D29" font-family="Manrope, Arial, sans-serif" font-size="22" font-weight="700">Zero-Cost Stateless Multi-Layer Cloud Stack</text>
+
+  <!-- Layer 1: Browser / Client -->
+  <rect x="52" y="136" width="188" height="190" rx="12" fill="#E6E9DF" stroke="#315C48" stroke-opacity="0.3" />
+  <text x="70" y="164" fill="#315C48" font-family="Inter, Arial, sans-serif" font-size="11" font-weight="700">CLIENT BROWSER</text>
+  <text x="70" y="188" fill="#292D29" font-family="Manrope, Arial, sans-serif" font-size="16" font-weight="700">Next.js App UI</text>
+  <text x="70" y="214" fill="#5A6059" font-family="Inter, Arial, sans-serif" font-size="12">• / (Advisor &amp; Sim)</text>
+  <text x="70" y="234" fill="#5A6059" font-family="Inter, Arial, sans-serif" font-size="12">• /how-we-decide</text>
+  <text x="70" y="254" fill="#5A6059" font-family="Inter, Arial, sans-serif" font-size="12">• /scenario/[id]</text>
+  <text x="70" y="274" fill="#5A6059" font-family="Inter, Arial, sans-serif" font-size="12">• /compare</text>
+  <rect x="70" y="290" width="152" height="24" rx="6" fill="#315C48" />
+  <text x="146" y="306" text-anchor="middle" fill="#F5F2E9" font-family="Inter, Arial, sans-serif" font-size="11" font-weight="600">Vercel Edge CDN (PaaS)</text>
+
+  <!-- Arrow 1 -> 2 -->
+  <path d="M242 231 L286 231" stroke="#315C48" stroke-width="2" stroke-linecap="round" />
+  <path d="M279 225 L287 231 L279 237" stroke="#315C48" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+  <!-- Layer 2: Serverless API -->
+  <rect x="290" y="136" width="230" height="190" rx="12" fill="#F5F2E9" stroke="#292D29" stroke-opacity="0.18" />
+  <text x="308" y="164" fill="#315C48" font-family="Inter, Arial, sans-serif" font-size="11" font-weight="700">SERVERLESS BACKEND</text>
+  <text x="308" y="188" fill="#292D29" font-family="Manrope, Arial, sans-serif" font-size="16" font-weight="700">Next.js Route Handlers</text>
+  <text x="308" y="214" fill="#5A6059" font-family="Inter, Arial, sans-serif" font-size="12">• GET /health</text>
+  <text x="308" y="234" fill="#5A6059" font-family="Inter, Arial, sans-serif" font-size="12">• POST /api/estimate</text>
+  <text x="308" y="254" fill="#5A6059" font-family="Inter, Arial, sans-serif" font-size="12">• GET, POST /api/scenarios</text>
+  <text x="308" y="274" fill="#5A6059" font-family="Inter, Arial, sans-serif" font-size="12">• GET /api/scenarios/[id]</text>
+  <rect x="308" y="290" width="194" height="24" rx="6" fill="#D98B55" />
+  <text x="405" y="306" text-anchor="middle" fill="#FFFFFF" font-family="Inter, Arial, sans-serif" font-size="11" font-weight="600">Vercel Functions (PaaS / FaaS)</text>
+
+  <!-- Arrow 2 -> 3 -->
+  <path d="M522 231 L566 231" stroke="#315C48" stroke-width="2" stroke-linecap="round" />
+  <path d="M559 225 L567 231 L559 237" stroke="#315C48" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+  <!-- Layer 3: Pure Domain Engines -->
+  <rect x="570" y="136" width="170" height="190" rx="12" fill="#E6E9DF" stroke="#315C48" stroke-opacity="0.3" />
+  <text x="588" y="164" fill="#315C48" font-family="Inter, Arial, sans-serif" font-size="11" font-weight="700">DOMAIN ENGINES</text>
+  <text x="588" y="188" fill="#292D29" font-family="Manrope, Arial, sans-serif" font-size="15" font-weight="700">ABES Rate Card</text>
+  <text x="588" y="214" fill="#5A6059" font-family="Inter, Arial, sans-serif" font-size="12">• lib/config.ts</text>
+  <text x="588" y="234" fill="#5A6059" font-family="Inter, Arial, sans-serif" font-size="12">• cost-calculator.ts</text>
+  <text x="588" y="254" fill="#5A6059" font-family="Inter, Arial, sans-serif" font-size="12">• recommender.ts</text>
+  <text x="588" y="274" fill="#5A6059" font-family="Inter, Arial, sans-serif" font-size="12">• elasticity-simulator.ts</text>
+  <text x="588" y="294" fill="#5A6059" font-family="Inter, Arial, sans-serif" font-size="12">• bonus-analytics.ts</text>
+
+  <!-- Arrow 2 -> 4 (DB) -->
+  <path d="M742 231 L774 231" stroke="#315C48" stroke-width="2" stroke-linecap="round" />
+  <path d="M767 225 L775 231 L767 237" stroke="#315C48" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+  <!-- Layer 4: Cloud Database -->
+  <rect x="778" y="136" width="136" height="190" rx="12" fill="#F3E5D8" stroke="#D98B55" stroke-opacity="0.45" />
+  <text x="794" y="164" fill="#9C5727" font-family="Inter, Arial, sans-serif" font-size="11" font-weight="700">DATABASE</text>
+  <text x="794" y="188" fill="#292D29" font-family="Manrope, Arial, sans-serif" font-size="15" font-weight="700">Neon Postgres</text>
+  <text x="794" y="216" fill="#5A6059" font-family="Inter, Arial, sans-serif" font-size="12">• scenarios table</text>
+  <text x="794" y="236" fill="#5A6059" font-family="Inter, Arial, sans-serif" font-size="12">• HTTP serverless</text>
+  <text x="794" y="256" fill="#5A6059" font-family="Inter, Arial, sans-serif" font-size="12">• Zero local disk</text>
+  <rect x="794" y="290" width="104" height="24" rx="6" fill="#9C5727" />
+  <text x="846" y="306" text-anchor="middle" fill="#FFFFFF" font-family="Inter, Arial, sans-serif" font-size="11" font-weight="600">DBaaS / PaaS</text>
+
+  <!-- Footer -->
+  <text x="52" y="382" fill="#5A6059" font-family="Inter, Arial, sans-serif" font-size="12">Stateless Serverless Architecture · Source Control: GitHub (Public Repo) · Free-Tier Only (No Card Entered)</text>
+</svg>
