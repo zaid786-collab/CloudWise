@@ -2,8 +2,8 @@
 
 ## 1. Project Overview
 - **Project Name:** CloudWise
-- **Student Name:** `[YOUR FULL NAME]`
-- **University Roll Number:** `[YOUR UNIVERSITY ROLL NUMBER]`
+- **Student Name:** `Mohammad Zaid Khan`
+- **University Roll Number:** `2500320100718`
 - **Problem Chosen:** Problem 2 · CloudWise
 - **Summary:** Cloud service-model advisor, ABES cost comparator, and 24-hour elasticity simulator for startups.
 
