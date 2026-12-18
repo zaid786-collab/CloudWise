@@ -114,6 +114,8 @@ export function buildFullEstimate(
     dataTransferGb: body.dataTransferGb as number,
     users: body.users as number,
     hoursPerMonth: body.hoursPerMonth as number | undefined,
+    trafficCurve24h:
+      body.trafficCurve24h !== undefined ? trafficCurve24h : undefined,
     vmTier: body.vmTier as VmSelectionMode | undefined,
   };
 

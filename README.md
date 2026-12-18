@@ -66,6 +66,18 @@ npm run dev
 - `NEXT_PUBLIC_ROLL_NO`: Student university roll number returned by `GET /health`.
 - `HF_TOKEN` *(optional)*: Free Hugging Face Inference API token for plain-English workload auto-fill (falls back cleanly to deterministic parsing if omitted).
 
+### Database Schema (Neon Postgres)
+```sql
+CREATE TABLE IF NOT EXISTS scenarios (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  workload_json JSONB NOT NULL,
+  estimate_json JSONB NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+```
+The table is created automatically on first request in [`lib/db.ts`](lib/db.ts), keeping the application completely stateless across serverless cold starts.
+
 ### API Endpoints
 - `GET /health` — Returns `{ "roll_no": "...", "problem": 2, "commit": "..." }`.
 - `POST /api/estimate` — Validates workload JSON and returns full 5-model monthly cost breakdown, recommendation, 24-hour elasticity simulation, mixed plan, and 36-month break-even analysis (`400` on invalid input).

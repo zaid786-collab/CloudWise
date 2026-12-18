@@ -64,6 +64,8 @@ export interface WorkloadInput {
   users: number;
   /** Active runtime hours in a 30-day month (0..720). Defaults to 720. */
   hoursPerMonth?: number;
+  /** Optional 24-hour traffic curve (req/s per hour) for elastic On-Demand/PaaS billing. */
+  trafficCurve24h?: number[];
   /** Preferred IaaS VM tier or 'auto' for lowest-cost tier selection. Defaults to 'auto'. */
   vmTier?: VmSelectionMode;
 }
@@ -75,6 +77,7 @@ export interface NormalizedWorkload {
   dataTransferGb: number;
   users: number;
   hoursPerMonth: number;
+  trafficCurve24h?: number[];
   vmTier: VmSelectionMode;
 }
 
@@ -126,9 +129,11 @@ export interface ModelCostBreakdown {
   details: {
     effectiveCapacityPerInstanceRps?: number;
     targetUtilization?: number;
+    elasticDailyInstanceHours?: number;
     saasSeatCostInr?: number;
     onPremiseAmortizedCapexInr?: number;
     onPremiseMaintenanceInr?: number;
+    onPremiseServersNeededAtPeak?: number;
     reservedDiscountApplied?: number;
   };
 }

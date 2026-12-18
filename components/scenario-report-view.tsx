@@ -167,11 +167,13 @@ export function ScenarioReportView({
                       </div>
                     </th>
                     <td data-label="Sizing / Basis" className="px-4 py-4 text-[12.5px] text-[#5A6059]">
-                      {row.instanceCount !== null
-                        ? `${row.instanceCount}× ${row.vmTierUsed ?? "PaaS"} (${row.billedHours}h)`
-                        : row.model === "saas"
-                          ? `${costComparison.workload.users} users × ₹150`
-                          : "₹2,40,000 / 36m + ₹3k/mo"}
+                      {row.details.elasticDailyInstanceHours !== undefined
+                        ? `Elastic 24h curve (peak ${row.instanceCount}× ${row.vmTierUsed ?? "PaaS"})`
+                        : row.instanceCount !== null
+                          ? `${row.instanceCount}× ${row.vmTierUsed ?? "PaaS"} (${row.billedHours}h)`
+                          : row.model === "saas"
+                            ? `${costComparison.workload.users} users × ₹150`
+                            : "₹2,40,000 / 36m + ₹3k/mo"}
                     </td>
                     <td data-label="Compute" className="px-4 py-4 text-right tabular-nums">
                       {row.applicableComponents.compute

@@ -144,6 +144,25 @@ export function validateWorkload(input: unknown): ValidationResult {
     }
   }
 
+  let trafficCurve24h: number[] | undefined;
+  if (candidate.trafficCurve24h !== undefined) {
+    if (
+      !Array.isArray(candidate.trafficCurve24h) ||
+      candidate.trafficCurve24h.length !== 24 ||
+      candidate.trafficCurve24h.some(
+        (v) => typeof v !== "number" || !Number.isFinite(v) || v < 0
+      )
+    ) {
+      issues.push({
+        field: "trafficCurve24h",
+        code: "NOT_A_NUMBER",
+        message: "trafficCurve24h must contain exactly 24 finite numbers >= 0.",
+      });
+    } else {
+      trafficCurve24h = [...candidate.trafficCurve24h];
+    }
+  }
+
   let vmTier: VmSelectionMode = "auto";
   if (candidate.vmTier !== undefined) {
     if (
@@ -182,6 +201,7 @@ export function validateWorkload(input: unknown): ValidationResult {
       dataTransferGb,
       users,
       hoursPerMonth,
+      ...(trafficCurve24h ? { trafficCurve24h } : {}),
       vmTier,
     },
   };
@@ -308,7 +328,26 @@ function calculateSharedDataCosts(workload: NormalizedWorkload) {
 
 function computeOnDemandIaas(workload: NormalizedWorkload): ModelCostBreakdown {
   const sizing = resolveIaasSizing(workload.requestsPerSecond, workload.vmTier);
-  const computeCostInr = roundInr(sizing.hourlyRateInr * workload.hoursPerMonth);
+  const spec = ABES_RATE_CARD.iaas.vms[sizing.tier];
+
+  let computeCostInr: number;
+  let elasticDailyInstanceHours: number | undefined;
+
+  if (workload.trafficCurve24h) {
+    elasticDailyInstanceHours = workload.trafficCurve24h.reduce(
+      (sum, rps) => sum + calculateRequiredInstances(rps, spec.capacityRps),
+      0
+    );
+    const monthFactor =
+      (workload.hoursPerMonth / ABES_RATE_CARD.hoursPerMonth) *
+      ABES_RATE_CARD.daysPerMonth;
+    computeCostInr = roundInr(
+      elasticDailyInstanceHours * monthFactor * spec.hourlyRateInr
+    );
+  } else {
+    computeCostInr = roundInr(sizing.hourlyRateInr * workload.hoursPerMonth);
+  }
+
   const { storageCostInr, dataTransferCostInr } = calculateSharedDataCosts(workload);
 
   return {
@@ -331,11 +370,16 @@ function computeOnDemandIaas(workload: NormalizedWorkload): ModelCostBreakdown {
     },
     assumptions: [
       `Sized at ${Math.round(ABES_RATE_CARD.targetUtilization * 100)}% target utilization (${sizing.effectiveCapacityPerInstanceRps} req/s effective per ${sizing.tier} VM) with minimum ${ABES_RATE_CARD.minimumInstances} instance.`,
-      `Compute billed for ${workload.hoursPerMonth} active hours in a 30-day month; storage at ₹2/GB-month and data transfer at ₹5/GB.`,
+      elasticDailyInstanceHours !== undefined
+        ? `Pay-as-you-go elastic billing across the 24-hour curve (${elasticDailyInstanceHours} instance-hrs/day × ${ABES_RATE_CARD.daysPerMonth} days); storage at ₹2/GB-month and data transfer at ₹5/GB.`
+        : `Compute billed for ${workload.hoursPerMonth} active hours in a 30-day month; storage at ₹2/GB-month and data transfer at ₹5/GB.`,
     ],
     details: {
       effectiveCapacityPerInstanceRps: sizing.effectiveCapacityPerInstanceRps,
       targetUtilization: ABES_RATE_CARD.targetUtilization,
+      ...(elasticDailyInstanceHours !== undefined
+        ? { elasticDailyInstanceHours }
+        : {}),
     },
   };
 }
@@ -381,9 +425,26 @@ function computeReservedIaas(workload: NormalizedWorkload): ModelCostBreakdown {
 
 function computePaas(workload: NormalizedWorkload): ModelCostBreakdown {
   const sizing = resolvePaasSizing(workload.requestsPerSecond);
-  const computeCostInr = roundInr(
-    sizing.hourlyRateInr * workload.hoursPerMonth
-  );
+
+  let computeCostInr: number;
+  let elasticDailyInstanceHours: number | undefined;
+
+  if (workload.trafficCurve24h) {
+    elasticDailyInstanceHours = workload.trafficCurve24h.reduce(
+      (sum, rps) =>
+        sum + calculateRequiredInstances(rps, ABES_RATE_CARD.paas.capacityRps),
+      0
+    );
+    const monthFactor =
+      (workload.hoursPerMonth / ABES_RATE_CARD.hoursPerMonth) *
+      ABES_RATE_CARD.daysPerMonth;
+    computeCostInr = roundInr(
+      elasticDailyInstanceHours * monthFactor * ABES_RATE_CARD.paas.hourlyRateInr
+    );
+  } else {
+    computeCostInr = roundInr(sizing.hourlyRateInr * workload.hoursPerMonth);
+  }
+
   const { storageCostInr, dataTransferCostInr } = calculateSharedDataCosts(workload);
 
   return {
@@ -406,11 +467,16 @@ function computePaas(workload: NormalizedWorkload): ModelCostBreakdown {
     },
     assumptions: [
       `Sized at ${Math.round(ABES_RATE_CARD.targetUtilization * 100)}% target utilization (${sizing.effectiveCapacityPerInstanceRps} req/s effective per PaaS unit at ₹6/hr) with minimum ${ABES_RATE_CARD.minimumInstances} instance.`,
-      `Compute billed for ${workload.hoursPerMonth} active hours; storage billed at ₹2/GB-month and data transfer at ₹5/GB.`,
+      elasticDailyInstanceHours !== undefined
+        ? `Pay-as-you-go elastic scaling across the 24-hour curve (${elasticDailyInstanceHours} instance-hrs/day × ${ABES_RATE_CARD.daysPerMonth} days); storage at ₹2/GB-month and data transfer at ₹5/GB.`
+        : `Compute billed for ${workload.hoursPerMonth} active hours; storage billed at ₹2/GB-month and data transfer at ₹5/GB.`,
     ],
     details: {
       effectiveCapacityPerInstanceRps: sizing.effectiveCapacityPerInstanceRps,
       targetUtilization: ABES_RATE_CARD.targetUtilization,
+      ...(elasticDailyInstanceHours !== undefined
+        ? { elasticDailyInstanceHours }
+        : {}),
     },
   };
 }
@@ -446,12 +512,29 @@ function computeSaas(workload: NormalizedWorkload): ModelCostBreakdown {
   };
 }
 
-function computeOnPremise(): ModelCostBreakdown {
-  const { hardwareCapexInr, amortizationMonths, monthlyMaintenanceInr } =
-    ABES_RATE_CARD.onPremise;
+function computeOnPremise(workload?: NormalizedWorkload): ModelCostBreakdown {
+  const {
+    hardwareCapexInr,
+    amortizationMonths,
+    monthlyMaintenanceInr,
+    capacityRps,
+  } = ABES_RATE_CARD.onPremise;
   const amortizedCapex = roundInr(hardwareCapexInr / amortizationMonths);
   const maintenance = roundInr(monthlyMaintenanceInr);
   const totalMonthlyCostInr = roundInr(amortizedCapex + maintenance);
+  const peakRps = workload?.requestsPerSecond ?? 0;
+  const serversNeededAtPeak = calculateRequiredInstances(peakRps, capacityRps);
+
+  const assumptions = [
+    "Calculated strictly from the ABES On-Premise rate card: ₹2,40,000 hardware CapEx amortized over 36 months (₹6,666.67/month) plus ₹3,000/month recurring maintenance.",
+    "No separate cloud compute, per-GB storage, or per-GB data transfer charges are defined for on-premise in the ABES rate card, so those line items remain ₹0 without assumed inclusions or exclusions.",
+  ];
+
+  if (peakRps > capacityRps) {
+    assumptions.push(
+      `Capacity note: 1 on-premise server (= VM Large) is rated for ${capacityRps} req/s; peak traffic of ${peakRps} req/s exceeds single-server capacity (${serversNeededAtPeak} servers needed at 70% target utilization).`
+    );
+  }
 
   return {
     model: "on-premise",
@@ -469,13 +552,11 @@ function computeOnPremise(): ModelCostBreakdown {
       storage: false,
       dataTransfer: false,
     },
-    assumptions: [
-      "Calculated strictly from the ABES On-Premise rate card: ₹2,40,000 hardware CapEx amortized over 36 months (₹6,666.67/month) plus ₹3,000/month recurring maintenance.",
-      "No separate cloud compute, per-GB storage, or per-GB data transfer charges are defined for on-premise in the ABES rate card, so those line items remain ₹0 without assumed inclusions or exclusions.",
-    ],
+    assumptions,
     details: {
       onPremiseAmortizedCapexInr: amortizedCapex,
       onPremiseMaintenanceInr: maintenance,
+      onPremiseServersNeededAtPeak: serversNeededAtPeak,
     },
   };
 }
@@ -497,8 +578,8 @@ export function calculateSaasCost(input: WorkloadInput): ModelCostBreakdown {
 }
 
 export function calculateOnPremiseCost(input: WorkloadInput): ModelCostBreakdown {
-  assertValidWorkload(input);
-  return computeOnPremise();
+  const workload = assertValidWorkload(input);
+  return computeOnPremise(workload);
 }
 
 /**
@@ -512,7 +593,7 @@ export function calculateMonthlyCosts(input: WorkloadInput): CostComparisonSumma
   const reservedIaas = computeReservedIaas(workload);
   const paas = computePaas(workload);
   const saas = computeSaas(workload);
-  const onPremise = computeOnPremise();
+  const onPremise = computeOnPremise(workload);
 
   const allModels = [onDemandIaas, reservedIaas, paas, saas, onPremise];
   let cheapest = allModels[0];

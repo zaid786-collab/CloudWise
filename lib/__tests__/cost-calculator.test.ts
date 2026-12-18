@@ -281,6 +281,46 @@ describe("Cost Calculation Accuracy (30-day / 720-hour month)", () => {
     assert.equal(summary.highestMonthlyCostInr, 12000);
     assert.equal(summary.maxMonthlySavingsInr, 5316);
   });
+
+  it("bills On-Demand IaaS & PaaS elastically over a 24h curve while Reserved bills peak for 720h", () => {
+    // 20 hours at 20 req/s (1 Small VM / 1 PaaS), 4 peak hours at 200 req/s (3 Small VMs / 2 PaaS)
+    const curve = [
+      20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20,
+      20, 20, 20, 20, 20, 20, 20, 20, 200, 200, 200, 200,
+    ];
+    const summary = calculateMonthlyCosts({
+      requestsPerSecond: 200,
+      trafficCurve24h: curve,
+      storageGb: 100,
+      dataTransferGb: 50,
+      users: 10,
+      vmTier: "small",
+    });
+
+    // On-Demand IaaS: (20*1 + 4*3) = 32 inst-hrs/day * 30 * ₹4 = ₹3,840 + ₹200 + ₹250 = ₹4,290
+    assert.equal(summary.models.onDemandIaas.computeCostInr, 3840);
+    assert.equal(summary.models.onDemandIaas.totalMonthlyCostInr, 4290);
+
+    // Reserved IaaS (peak 3 Small VMs): 3 * ₹4 * 0.6 * 720 = ₹5,184 + ₹450 = ₹5,634
+    assert.equal(summary.models.reservedIaas.computeCostInr, 5184);
+    assert.equal(summary.models.reservedIaas.totalMonthlyCostInr, 5634);
+
+    // PaaS: (20*1 + 4*2) = 28 inst-hrs/day * 30 * ₹6 = ₹5,040 + ₹450 = ₹5,490
+    assert.equal(summary.models.paas.computeCostInr, 5040);
+    assert.equal(summary.models.paas.totalMonthlyCostInr, 5490);
+  });
+
+  it("records On-Premise single-server capacity note when peak exceeds 400 req/s", () => {
+    const res = calculateOnPremiseCost({
+      requestsPerSecond: 500,
+      storageGb: 100,
+      dataTransferGb: 50,
+      users: 50,
+    });
+    assert.equal(res.totalMonthlyCostInr, 9666.67);
+    assert.equal(res.details.onPremiseServersNeededAtPeak, 2);
+    assert.ok(res.assumptions.some((a) => a.includes("400 req/s")));
+  });
 });
 
 describe("Zero-Traffic & Edge Cases", () => {
