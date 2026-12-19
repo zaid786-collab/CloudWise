@@ -3,6 +3,7 @@ import {
   calculateRequiredInstances,
   resolveIaasSizing,
 } from "./cost-calculator";
+import { roundInr } from "./format";
 import type { VmSelectionMode, VmTierKey } from "./types";
 
 export interface BreakEvenPoint {
@@ -33,15 +34,12 @@ export interface MixedPlanResult {
   allReservedCostInr: number;
   allOnDemandElasticCostInr: number;
   savingsVsAllReservedInr: number;
-}
-
-function roundTwo(v: number): number {
-  return Math.round((v + Number.EPSILON) * 100) / 100;
+  savingsVsAllOnDemandInr: number;
 }
 
 /**
- * Bonus Feature 1: Break-even chart over 36 months comparing upfront On-Premise
- * hardware CapEx (₹2,40,000) + ₹3,000/mo maintenance vs. recurring monthly Cloud spend.
+ * Bonus 1: Computes cumulative 36-month TCO so startups see if and when
+ * upfront on-premise CapEx (₹2,40,000 + ₹3,000/mo) breaks even against cloud.
  */
 export function calculateBreakEven(
   monthlyCloudCostInr: number,
@@ -52,10 +50,10 @@ export function calculateBreakEven(
   let breakEvenMonth: number | null = null;
 
   for (let m = 1; m <= horizonMonths; m++) {
-    const onPremiseCumulativeInr = roundTwo(
+    const onPremiseCumulativeInr = roundInr(
       hardwareCapexInr + monthlyMaintenanceInr * m
     );
-    const cloudCumulativeInr = roundTwo(monthlyCloudCostInr * m);
+    const cloudCumulativeInr = roundInr(monthlyCloudCostInr * m);
 
     if (breakEvenMonth === null && onPremiseCumulativeInr <= cloudCumulativeInr) {
       breakEvenMonth = m;
@@ -69,7 +67,7 @@ export function calculateBreakEven(
   }
 
   return {
-    monthlyCloudCostInr: roundTwo(monthlyCloudCostInr),
+    monthlyCloudCostInr: roundInr(monthlyCloudCostInr),
     onPremiseUpfrontCapexInr: hardwareCapexInr,
     onPremiseMonthlyOpexInr: monthlyMaintenanceInr,
     breakEvenMonth,
@@ -79,9 +77,8 @@ export function calculateBreakEven(
 }
 
 /**
- * Bonus Feature 2: Finds the cheapest combination of Reserved IaaS instances
- * for the base load (40% off across all 720h) plus On-Demand IaaS instances
- * for peak hours over a 24-hour curve scaled to 30 days.
+ * Bonus 2: Searches every possible Reserved base count (0..peak) so steady
+ * base load captures the 40% discount while peak spikes pay hourly On-Demand.
  */
 export function optimizeMixedPlan(options: {
   trafficCurve24h: number[];
@@ -100,10 +97,10 @@ export function optimizeMixedPlan(options: {
   );
   const maxInstancesNeeded = Math.max(...hourlyInstancesNeeded);
 
-  const storageCostInr = roundTwo(
+  const storageCostInr = roundInr(
     storageGb * ABES_RATE_CARD.storage.monthlyRatePerGbInr
   );
-  const dataTransferCostInr = roundTwo(
+  const dataTransferCostInr = roundInr(
     dataTransferGb * ABES_RATE_CARD.dataTransfer.ratePerGbInr
   );
 
@@ -112,17 +109,17 @@ export function optimizeMixedPlan(options: {
   const days = ABES_RATE_CARD.daysPerMonth;
 
   const evaluateReservedCount = (reservedCount: number) => {
-    const reservedComputeCostInr = roundTwo(
+    const reservedComputeCostInr = roundInr(
       reservedCount * spec.hourlyRateInr * (1 - discount) * billedHours
     );
     const dailyBurstInstanceHours = hourlyInstancesNeeded.reduce(
       (sum, needed) => sum + Math.max(0, needed - reservedCount),
       0
     );
-    const onDemandBurstComputeCostInr = roundTwo(
+    const onDemandBurstComputeCostInr = roundInr(
       dailyBurstInstanceHours * days * spec.hourlyRateInr
     );
-    const totalMonthlyCostInr = roundTwo(
+    const totalMonthlyCostInr = roundInr(
       reservedComputeCostInr +
         onDemandBurstComputeCostInr +
         storageCostInr +
@@ -160,8 +157,11 @@ export function optimizeMixedPlan(options: {
     totalMonthlyCostInr: best.totalMonthlyCostInr,
     allReservedCostInr: allReserved.totalMonthlyCostInr,
     allOnDemandElasticCostInr: allOnDemandElastic.totalMonthlyCostInr,
-    savingsVsAllReservedInr: roundTwo(
+    savingsVsAllReservedInr: roundInr(
       allReserved.totalMonthlyCostInr - best.totalMonthlyCostInr
+    ),
+    savingsVsAllOnDemandInr: roundInr(
+      allOnDemandElastic.totalMonthlyCostInr - best.totalMonthlyCostInr
     ),
   };
 }

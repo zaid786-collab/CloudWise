@@ -5,14 +5,7 @@ import Link from "next/link";
 import type { FullEstimateResponse } from "@/lib/estimate-service";
 import { ElasticityChart } from "./elasticity-chart";
 import { BreakEvenChart } from "./breakeven-chart";
-
-function formatInr(amount: number): string {
-  return new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-    maximumFractionDigits: 2,
-  }).format(amount);
-}
+import { formatInr } from "@/lib/format";
 
 interface ScenarioReportViewProps {
   estimate: FullEstimateResponse;
@@ -264,16 +257,64 @@ export function ScenarioReportView({
             </dl>
           </div>
 
-          <p className="mt-4 rounded-xl bg-[#E6E9DF]/80 px-3.5 py-2.5 text-[12.5px] text-[#315C48] tabular-nums">
-            Saves <strong>{formatInr(mixedPlan.savingsVsAllReservedInr)}/mo</strong> vs.
-            reserving all {mixedPlan.maxInstancesNeeded} peak instances.
-          </p>
+          <div className="mt-4 space-y-1.5 rounded-xl bg-[#E6E9DF]/80 px-3.5 py-2.5 text-[12.5px] text-[#315C48] tabular-nums">
+            <p>
+              vs. All-On-Demand ({formatInr(mixedPlan.allOnDemandElasticCostInr)}):{" "}
+              <strong>
+                {mixedPlan.savingsVsAllOnDemandInr > 0
+                  ? `Saves ${formatInr(mixedPlan.savingsVsAllOnDemandInr)}/mo`
+                  : "₹0 (All-On-Demand already optimal)"}
+              </strong>
+            </p>
+            <p>
+              vs. All-Reserved ({formatInr(mixedPlan.allReservedCostInr)}):{" "}
+              <strong>
+                {mixedPlan.savingsVsAllReservedInr > 0
+                  ? `Saves ${formatInr(mixedPlan.savingsVsAllReservedInr)}/mo`
+                  : "₹0 (All-Reserved already optimal)"}
+              </strong>
+            </p>
+          </div>
         </section>
 
         <div className="xl:col-span-7">
           <BreakEvenChart analysis={breakEven} />
         </div>
       </div>
+
+      {/* Workload Inputs & Rate-Card Assumptions (included in PDF export) */}
+      <section className="cw-card p-5 sm:p-6" aria-label="Workload inputs and calculation assumptions">
+        <h3 className="font-editorial text-base font-bold text-[#292D29]">
+          Scenario Inputs &amp; ABES Rate-Card Assumptions
+        </h3>
+        <div className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-[12.5px] text-[#5A6059] tabular-nums">
+          <span>
+            Scenario: <strong className="text-[#292D29]">{costComparison.workload.name}</strong>
+          </span>
+          <span>
+            Users: <strong className="text-[#292D29]">{costComparison.workload.users}</strong>
+          </span>
+          <span>
+            Storage: <strong className="text-[#292D29]">{costComparison.workload.storageGb} GB</strong>
+          </span>
+          <span>
+            Data Transfer Out: <strong className="text-[#292D29]">{costComparison.workload.dataTransferGb} GB/mo</strong>
+          </span>
+          <span>
+            Billing Month: <strong className="text-[#292D29]">30 days (720 hours)</strong>
+          </span>
+        </div>
+        <ul className="mt-3 list-disc space-y-1 pl-5 text-[12px] text-[#5A6059]">
+          <li>Target utilisation: 70% per instance; minimum 1 instance at every hour; 1-hour scale-up delay.</li>
+          <li>{costComparison.models.saas.assumptions[1]}</li>
+          <li>{costComparison.models.onPremise.assumptions[0]}</li>
+          {costComparison.models.onPremise.assumptions[2] && (
+            <li className="text-[#9C5727] font-medium">
+              {costComparison.models.onPremise.assumptions[2]}
+            </li>
+          )}
+        </ul>
+      </section>
     </div>
   );
 }

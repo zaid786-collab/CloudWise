@@ -2,14 +2,7 @@
 
 import React from "react";
 import type { BreakEvenAnalysis } from "@/lib/bonus-analytics";
-
-function formatLakhsOrInr(val: number): string {
-  return new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-    maximumFractionDigits: 0,
-  }).format(val);
-}
+import { formatInr } from "@/lib/format";
 
 export function BreakEvenChart({
   analysis,
@@ -86,7 +79,7 @@ export function BreakEvenChart({
         </span>
         <span className="inline-flex items-center gap-2">
           <span className="h-0.5 w-4 bg-[#315C48]" />
-          Best Cloud ({formatLakhsOrInr(analysis.monthlyCloudCostInr)}/mo)
+          Best Cloud ({formatInr(analysis.monthlyCloudCostInr, 0)}/mo)
         </span>
       </div>
 

@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { recommendArchitecture } from "../recommender";
 import { simulateElasticity } from "../elasticity-simulator";
 import { calculateBreakEven, optimizeMixedPlan } from "../bonus-analytics";
+import { WorkloadValidationError } from "../cost-calculator";
+import { buildFullEstimate } from "../estimate-service";
 import { parseWorkloadDescriptionDeterministic } from "../nl-workload-parser";
 import { WORKLOAD_TEMPLATES } from "../workload-templates";
 
@@ -132,6 +134,8 @@ describe("Bonus Features: Break-Even & Mixed Plan", () => {
     assert.ok(mixed.reservedInstances >= 0);
     assert.ok(mixed.totalMonthlyCostInr <= mixed.allReservedCostInr);
     assert.ok(mixed.totalMonthlyCostInr <= mixed.allOnDemandElasticCostInr);
+    assert.ok(mixed.savingsVsAllOnDemandInr >= 0);
+    assert.ok(mixed.savingsVsAllReservedInr >= 0);
   });
 });
 
@@ -148,5 +152,31 @@ describe("Optional AI Natural-Language Parser (Deterministic Fallback)", () => {
     assert.equal(parsed.workload.dataTransferGb, 250);
     assert.equal(parsed.workload.osControlNeeded, false);
     assert.equal(parsed.workload.dataMustStayOnCampus, true);
+  });
+});
+
+describe("End-to-End Estimate Service Integration", () => {
+  it("builds full 5-model breakdown, recommendation, elasticity, mixed plan, and break-even", () => {
+    const erp = WORKLOAD_TEMPLATES[0].workload;
+    const est = buildFullEstimate(erp);
+
+    assert.equal(est.recommendation.serviceModel, "IaaS");
+    assert.equal(est.recommendation.deploymentModel, "Hybrid");
+    assert.equal(est.elasticity.hourlyTimeline.length, 24);
+    assert.equal(est.breakEven.points.length, 36);
+    assert.ok(est.mixedPlan.totalMonthlyCostInr > 0);
+  });
+
+  it("rejects malformed 24h traffic curves with WorkloadValidationError", () => {
+    assert.throws(
+      () =>
+        buildFullEstimate({
+          users: 100,
+          storageGb: 50,
+          dataTransferGb: 20,
+          trafficCurve24h: [10, 20, 30],
+        }),
+      (err: unknown) => err instanceof WorkloadValidationError
+    );
   });
 });

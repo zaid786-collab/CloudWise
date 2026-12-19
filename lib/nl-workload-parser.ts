@@ -1,3 +1,4 @@
+import { validateWorkload } from "./cost-calculator";
 import {
   WORKLOAD_TEMPLATES,
   type WorkloadScenarioFormInput,
@@ -13,31 +14,53 @@ function buildScaledCurve(
   peakRps: number,
   pattern: "daytime" | "meal-peaks" | "steady"
 ): number[] {
-  const safePeak = Math.max(10, Math.round(peakRps));
-  if (pattern === "meal-peaks") {
-    const weights = [
-      0.05, 0.04, 0.03, 0.02, 0.03, 0.05, 0.1, 0.18, 0.25, 0.3, 0.4, 0.75,
-      0.9, 0.7, 0.38, 0.28, 0.32, 0.44, 0.65, 0.92, 1.0, 0.8, 0.42, 0.15,
-    ];
-    return weights.map((w) => Math.max(5, Math.round(safePeak * w)));
+  if (peakRps <= 0) {
+    return new Array(24).fill(0);
   }
-  if (pattern === "steady") {
-    const weights = [
-      0.65, 0.6, 0.6, 0.6, 0.65, 0.7, 0.75, 0.82, 0.9, 0.95, 1.0, 0.98,
-      0.95, 0.98, 1.0, 0.96, 0.9, 0.85, 0.8, 0.75, 0.72, 0.7, 0.68, 0.65,
-    ];
-    return weights.map((w) => Math.max(5, Math.round(safePeak * w)));
-  }
-  const weights = [
-    0.05, 0.04, 0.03, 0.03, 0.05, 0.09, 0.16, 0.32, 0.62, 0.9, 1.0, 0.95,
-    0.72, 0.82, 0.92, 0.86, 0.72, 0.46, 0.3, 0.2, 0.15, 0.12, 0.09, 0.06,
-  ];
-  return weights.map((w) => Math.max(5, Math.round(safePeak * w)));
+  const safePeak = Math.round(peakRps);
+  const weights =
+    pattern === "meal-peaks"
+      ? [
+          0.05, 0.04, 0.03, 0.02, 0.03, 0.05, 0.1, 0.18, 0.25, 0.3, 0.4, 0.75,
+          0.9, 0.7, 0.38, 0.28, 0.32, 0.44, 0.65, 0.92, 1.0, 0.8, 0.42, 0.15,
+        ]
+      : pattern === "steady"
+        ? [
+            0.65, 0.6, 0.6, 0.6, 0.65, 0.7, 0.75, 0.82, 0.9, 0.95, 1.0, 0.98,
+            0.95, 0.98, 1.0, 0.96, 0.9, 0.85, 0.8, 0.75, 0.72, 0.7, 0.68, 0.65,
+          ]
+        : [
+            0.05, 0.04, 0.03, 0.03, 0.05, 0.09, 0.16, 0.32, 0.62, 0.9, 1.0,
+            0.95, 0.72, 0.82, 0.92, 0.86, 0.72, 0.46, 0.3, 0.2, 0.15, 0.12,
+            0.09, 0.06,
+          ];
+
+  return weights.map((w) => Math.max(0, Math.round(safePeak * w)));
+}
+
+/**
+ * Validates generated form values against the core workload validator so
+ * neither AI hallucinations nor malformed inputs reach the form state.
+ */
+function ensureValidFormWorkload(
+  candidate: WorkloadScenarioFormInput,
+  fallback: WorkloadScenarioFormInput
+): WorkloadScenarioFormInput {
+  const check = validateWorkload({
+    name: candidate.name,
+    users: candidate.users,
+    requestsPerSecond: Math.max(...candidate.trafficCurve24h),
+    trafficCurve24h: candidate.trafficCurve24h,
+    storageGb: candidate.storageGb,
+    dataTransferGb: candidate.dataTransferGb,
+    vmTier: candidate.vmTier ?? "auto",
+  });
+  return check.valid ? candidate : fallback;
 }
 
 /**
  * Deterministic natural-language parser for startup workload descriptions.
- * Serves as an offline fallback when no free Hugging Face token is configured.
+ * Keeps the AI bonus 100% functional offline or without a Hugging Face token.
  */
 export function parseWorkloadDescriptionDeterministic(
   description: string
@@ -46,7 +69,6 @@ export function parseWorkloadDescriptionDeterministic(
   const lower = text.toLowerCase();
   const notes: string[] = [];
 
-  // Base from matching template if keywords appear
   let base = { ...WORKLOAD_TEMPLATES[0].workload };
   let pattern: "daytime" | "meal-peaks" | "steady" = "daytime";
 
@@ -75,7 +97,7 @@ export function parseWorkloadDescriptionDeterministic(
 
   const rpsMatch = lower.match(/(\d[\d,]*)\s*(?:req\/s|rps|requests?\s*(?:per|\/)\s*sec)/);
   if (rpsMatch) {
-    const peakRps = Math.max(1, parseInt(rpsMatch[1].replace(/,/g, ""), 10));
+    const peakRps = Math.max(0, parseInt(rpsMatch[1].replace(/,/g, ""), 10));
     base.trafficCurve24h = buildScaledCurve(peakRps, pattern);
     notes.push(`Scaled 24h traffic curve to ${peakRps} req/s peak.`);
   }
@@ -129,7 +151,7 @@ export function parseWorkloadDescriptionDeterministic(
   }
 
   return {
-    workload: base,
+    workload: ensureValidFormWorkload(base, WORKLOAD_TEMPLATES[0].workload),
     source: "deterministic",
     notes:
       notes.length > 0
@@ -139,8 +161,8 @@ export function parseWorkloadDescriptionDeterministic(
 }
 
 /**
- * Optional AI Bonus: Uses the free Hugging Face Inference API when HF_TOKEN
- * is present, falling back transparently to the deterministic parser.
+ * Optional AI Bonus: Queries the free Hugging Face Inference API when
+ * HF_TOKEN is configured, validating the output and falling back cleanly.
  */
 export async function parseWorkloadDescription(
   description: string
@@ -169,6 +191,7 @@ export async function parseWorkloadDescription(
           max_tokens: 260,
           temperature: 0.1,
         }),
+        signal: AbortSignal.timeout(8000),
       }
     );
 
@@ -182,7 +205,9 @@ export async function parseWorkloadDescription(
     const parsed = JSON.parse(jsonMatch[0]) as Record<string, unknown>;
 
     const peakRps =
-      typeof parsed.peakRps === "number" && parsed.peakRps >= 0
+      typeof parsed.peakRps === "number" &&
+      Number.isFinite(parsed.peakRps) &&
+      parsed.peakRps >= 0
         ? parsed.peakRps
         : Math.max(...fallback.workload.trafficCurve24h);
     const pattern =
@@ -190,39 +215,52 @@ export async function parseWorkloadDescription(
         ? parsed.pattern
         : "daytime";
 
+    const aiWorkload: WorkloadScenarioFormInput = {
+      ...fallback.workload,
+      name:
+        typeof parsed.name === "string" && parsed.name.trim()
+          ? parsed.name.trim()
+          : fallback.workload.name,
+      users:
+        typeof parsed.users === "number" &&
+        Number.isFinite(parsed.users) &&
+        parsed.users >= 0
+          ? Math.floor(parsed.users)
+          : fallback.workload.users,
+      storageGb:
+        typeof parsed.storageGb === "number" &&
+        Number.isFinite(parsed.storageGb) &&
+        parsed.storageGb >= 0
+          ? parsed.storageGb
+          : fallback.workload.storageGb,
+      dataTransferGb:
+        typeof parsed.dataTransferGb === "number" &&
+        Number.isFinite(parsed.dataTransferGb) &&
+        parsed.dataTransferGb >= 0
+          ? parsed.dataTransferGb
+          : fallback.workload.dataTransferGb,
+      osControlNeeded:
+        typeof parsed.osControlNeeded === "boolean"
+          ? parsed.osControlNeeded
+          : fallback.workload.osControlNeeded,
+      dataMustStayOnCampus:
+        typeof parsed.dataMustStayOnCampus === "boolean"
+          ? parsed.dataMustStayOnCampus
+          : fallback.workload.dataMustStayOnCampus,
+      isOffTheShelfApp:
+        typeof parsed.isOffTheShelfApp === "boolean"
+          ? parsed.isOffTheShelfApp
+          : fallback.workload.isOffTheShelfApp,
+      trafficCurve24h: buildScaledCurve(peakRps, pattern),
+    };
+
+    const validated = ensureValidFormWorkload(aiWorkload, fallback.workload);
+    if (validated === fallback.workload && aiWorkload !== fallback.workload) {
+      return fallback;
+    }
+
     return {
-      workload: {
-        ...fallback.workload,
-        name:
-          typeof parsed.name === "string" && parsed.name.trim()
-            ? parsed.name.trim()
-            : fallback.workload.name,
-        users:
-          typeof parsed.users === "number" && parsed.users >= 0
-            ? Math.floor(parsed.users)
-            : fallback.workload.users,
-        storageGb:
-          typeof parsed.storageGb === "number" && parsed.storageGb >= 0
-            ? parsed.storageGb
-            : fallback.workload.storageGb,
-        dataTransferGb:
-          typeof parsed.dataTransferGb === "number" && parsed.dataTransferGb >= 0
-            ? parsed.dataTransferGb
-            : fallback.workload.dataTransferGb,
-        osControlNeeded:
-          typeof parsed.osControlNeeded === "boolean"
-            ? parsed.osControlNeeded
-            : fallback.workload.osControlNeeded,
-        dataMustStayOnCampus:
-          typeof parsed.dataMustStayOnCampus === "boolean"
-            ? parsed.dataMustStayOnCampus
-            : fallback.workload.dataMustStayOnCampus,
-        isOffTheShelfApp:
-          typeof parsed.isOffTheShelfApp === "boolean"
-            ? parsed.isOffTheShelfApp
-            : fallback.workload.isOffTheShelfApp,
-        trafficCurve24h: buildScaledCurve(peakRps, pattern),
-      },
+      workload: validated,
       source: "huggingface",
       notes: ["Parsed via free Hugging Face Inference API."],
     };

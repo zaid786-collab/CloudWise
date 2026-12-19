@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { neon } from "@neondatabase/serverless";
 import type { FullEstimateResponse } from "./estimate-service";
 
@@ -28,6 +29,10 @@ function getSqlClient() {
 
 let schemaInitialized = false;
 
+/**
+ * Ensures the `scenarios` table exists on first query without requiring a
+ * separate manual migration step during evaluation or redeploys.
+ */
 async function ensureSchema() {
   const sql = getSqlClient();
   if (schemaInitialized) return sql;
@@ -46,12 +51,7 @@ async function ensureSchema() {
 }
 
 function generateScenarioId(): string {
-  const chars = "abcdefghijkmnpqrstuvwxyz23456789";
-  let suffix = "";
-  for (let i = 0; i < 8; i++) {
-    suffix += chars[Math.floor(Math.random() * chars.length)];
-  }
-  return `cw-${suffix}`;
+  return `cw-${randomBytes(4).toString("hex")}`;
 }
 
 export async function saveScenario(params: {

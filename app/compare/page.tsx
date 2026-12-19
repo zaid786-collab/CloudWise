@@ -4,14 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { DashboardShell } from "@/components/dashboard-shell";
 import type { SavedScenarioRecord } from "@/lib/db";
-
-function formatInr(val: number): string {
-  return new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-    maximumFractionDigits: 2,
-  }).format(val);
-}
+import { formatInr } from "@/lib/format";
 
 export default function CompareScenariosPage() {
   const [scenarios, setScenarios] = useState<SavedScenarioRecord[]>([]);

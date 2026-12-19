@@ -3,6 +3,7 @@ import {
   calculateRequiredInstances,
   resolveIaasSizing,
 } from "./cost-calculator";
+import { roundInr } from "./format";
 import type { VmSelectionMode, VmTierKey } from "./types";
 
 export interface ElasticityHourPoint {
@@ -56,14 +57,10 @@ export interface ElasticitySimulationResult {
   monthlyMoneySavedInr: number;
 }
 
-function roundTwo(v: number): number {
-  return Math.round((v + Number.EPSILON) * 100) / 100;
-}
-
 /**
  * Simulates 24-hour elastic scaling using ABES Cloud system parameters:
- * - targetUtilization = 0.70
- * - minimumInstances = 1 at every hour
+ * - targetUtilization = 0.70 (maintains 30% headroom against traffic spikes)
+ * - minimumInstances = 1 (never scales to zero so cold-start outage is avoided)
  * - scaleUpDelayHours = 1 (newly added instances serve traffic from the next hour)
  */
 export function simulateElasticity(options: {
@@ -162,14 +159,14 @@ export function simulateElasticity(options: {
     const trafficRps = trafficCurve24h[h];
     const activeInstances = activePerHour[h];
     const requiredInstances = requiredPerHour[h];
-    const effectiveCapacityRps = roundTwo(
+    const effectiveCapacityRps = roundInr(
       activeInstances * effectiveCapacityPerInstanceRps
     );
     const nominalCapacityRps = activeInstances * nominalCapacityPerInstanceRps;
     const slaBreach = effectiveCapacityRps < trafficRps;
     const rawCapacityBreach = nominalCapacityRps < trafficRps;
     const shortfallRps = slaBreach
-      ? roundTwo(trafficRps - effectiveCapacityRps)
+      ? roundInr(trafficRps - effectiveCapacityRps)
       : 0;
     const hourLabel = `${String(h).padStart(2, "0")}:00`;
 
@@ -185,10 +182,10 @@ export function simulateElasticity(options: {
       slaBreach,
       rawCapacityBreach,
       shortfallRps,
-      elasticHourlyCostInr: roundTwo(
+      elasticHourlyCostInr: roundInr(
         activeInstances * hourlyRatePerInstanceInr
       ),
-      fixedHourlyCostInr: roundTwo(
+      fixedHourlyCostInr: roundInr(
         fixedPeakInstances * hourlyRatePerInstanceInr
       ),
     });
@@ -215,20 +212,20 @@ export function simulateElasticity(options: {
 
   const overProvisioningWastePct =
     totalFixedPeakInstanceHours > 0
-      ? roundTwo(
+      ? roundInr(
           ((totalFixedPeakInstanceHours - totalNeededInstanceHours) /
             totalFixedPeakInstanceHours) *
             100
         )
       : 0;
 
-  const dailyElasticCostInr = roundTwo(
+  const dailyElasticCostInr = roundInr(
     totalElasticActiveInstanceHours * hourlyRatePerInstanceInr
   );
-  const dailyFixedPeakCostInr = roundTwo(
+  const dailyFixedPeakCostInr = roundInr(
     totalFixedPeakInstanceHours * hourlyRatePerInstanceInr
   );
-  const dailyMoneySavedInr = roundTwo(
+  const dailyMoneySavedInr = roundInr(
     dailyFixedPeakCostInr - dailyElasticCostInr
   );
 
@@ -254,8 +251,8 @@ export function simulateElasticity(options: {
     dailyElasticCostInr,
     dailyFixedPeakCostInr,
     dailyMoneySavedInr,
-    monthlyElasticComputeInr: roundTwo(dailyElasticCostInr * days),
-    monthlyFixedPeakComputeInr: roundTwo(dailyFixedPeakCostInr * days),
-    monthlyMoneySavedInr: roundTwo(dailyMoneySavedInr * days),
+    monthlyElasticComputeInr: roundInr(dailyElasticCostInr * days),
+    monthlyFixedPeakComputeInr: roundInr(dailyFixedPeakCostInr * days),
+    monthlyMoneySavedInr: roundInr(dailyMoneySavedInr * days),
   };
 }

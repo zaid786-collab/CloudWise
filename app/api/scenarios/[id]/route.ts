@@ -6,7 +6,7 @@ export async function GET(
   context: RouteContext<"/api/scenarios/[id]">
 ) {
   const { id } = await context.params;
-  if (!id || id.length > 64) {
+  if (!id || !/^[a-zA-Z0-9_-]{3,64}$/.test(id)) {
     return Response.json({ error: "Invalid scenario ID." }, { status: 400 });
   }
 

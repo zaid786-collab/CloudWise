@@ -1,4 +1,5 @@
 import { ABES_RATE_CARD } from "./config";
+import { roundInr } from "./format";
 import type {
   CostComparisonSummary,
   ModelCostBreakdown,
@@ -32,10 +33,6 @@ export class WorkloadValidationError extends Error {
     this.name = "WorkloadValidationError";
     this.issues = issues;
   }
-}
-
-function roundInr(value: number): number {
-  return Math.round((value + Number.EPSILON) * 100) / 100;
 }
 
 function validateNonNegativeNumber(

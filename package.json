@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "npx --no-install tsc --rootDir . --outDir .next/test-dist --module commonjs --moduleResolution node --target ES2022 --esModuleInterop --strict --skipLibCheck lib/config.ts lib/types.ts lib/cost-calculator.ts lib/recommender.ts lib/elasticity-simulator.ts lib/bonus-analytics.ts lib/workload-templates.ts lib/nl-workload-parser.ts lib/__tests__/cost-calculator.test.ts lib/__tests__/engines.test.ts && node --test .next/test-dist/lib/__tests__/cost-calculator.test.js .next/test-dist/lib/__tests__/engines.test.js"
+    "test": "npx --no-install tsc --rootDir . --outDir .next/test-dist --module commonjs --moduleResolution node --target ES2022 --esModuleInterop --strict --skipLibCheck lib/format.ts lib/config.ts lib/types.ts lib/cost-calculator.ts lib/recommender.ts lib/elasticity-simulator.ts lib/bonus-analytics.ts lib/workload-templates.ts lib/nl-workload-parser.ts lib/estimate-service.ts lib/__tests__/cost-calculator.test.ts lib/__tests__/engines.test.ts && node --test .next/test-dist/lib/__tests__/cost-calculator.test.js .next/test-dist/lib/__tests__/engines.test.js"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.2",

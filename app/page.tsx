@@ -24,6 +24,7 @@ export default function CloudWiseAdvisorPage() {
   const [showHourlyGrid, setShowHourlyGrid] = useState(false);
   const [nlText, setNlText] = useState("");
   const [parsingNl, setParsingNl] = useState(false);
+  const [nlNote, setNlNote] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [saveNotice, setSaveNotice] = useState<{
@@ -38,6 +39,7 @@ export default function CloudWiseAdvisorPage() {
     setActiveTemplateId(tpl.id);
     setForm({ ...tpl.workload });
     setCurveText(tpl.workload.trafficCurve24h.join(", "));
+    setNlNote(null);
     setErrorMsg(null);
     setSaveNotice(null);
   };
@@ -50,15 +52,23 @@ export default function CloudWiseAdvisorPage() {
     setCurveText(nextCurve.join(", "));
   };
 
-  const handleCurveTextBlur = () => {
-    const parts = curveText
+  const parseCurveInput = (raw: string): number[] | null => {
+    const parts = raw
       .split(/[,\s]+/)
       .map((s) => s.trim())
       .filter(Boolean)
       .map(Number);
 
     if (parts.length === 24 && parts.every((n) => Number.isFinite(n) && n >= 0)) {
-      setForm((prev) => ({ ...prev, trafficCurve24h: parts }));
+      return parts;
+    }
+    return null;
+  };
+
+  const handleCurveTextBlur = () => {
+    const parsed = parseCurveInput(curveText);
+    if (parsed) {
+      setForm((prev) => ({ ...prev, trafficCurve24h: parsed }));
       setErrorMsg(null);
     } else {
       setErrorMsg(
@@ -84,6 +94,7 @@ export default function CloudWiseAdvisorPage() {
       return;
     }
     setParsingNl(true);
+    setNlNote(null);
     setErrorMsg(null);
     setSaveNotice(null);
     try {
@@ -100,6 +111,9 @@ export default function CloudWiseAdvisorPage() {
       setActiveTemplateId("");
       setForm(data.workload);
       setCurveText(data.workload.trafficCurve24h.join(", "));
+      setNlNote(
+        `Auto-filled (${data.source === "huggingface" ? "Hugging Face AI" : "offline parser"}): ${(data.notes as string[]).join(" ")}`
+      );
     } catch {
       setErrorMsg("Network error while parsing description.");
     } finally {
@@ -108,6 +122,12 @@ export default function CloudWiseAdvisorPage() {
   };
 
   const handleSave = async () => {
+    const validCurve = parseCurveInput(curveText);
+    if (!validCurve) {
+      setErrorMsg("24-hour traffic curve must contain exactly 24 numbers (>= 0) before saving.");
+      return;
+    }
+
     setSaving(true);
     setSaveNotice(null);
     setErrorMsg(null);
@@ -118,7 +138,8 @@ export default function CloudWiseAdvisorPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...form,
-          requestsPerSecond: Math.max(...form.trafficCurve24h),
+          trafficCurve24h: validCurve,
+          requestsPerSecond: Math.max(...validCurve),
         }),
       });
       const data = await res.json();
@@ -231,6 +252,9 @@ export default function CloudWiseAdvisorPage() {
               {parsingNl ? "Filling..." : "Auto-Fill"}
             </button>
           </div>
+          {nlNote && (
+            <p className="mt-2 text-[12px] text-[#315C48]">{nlNote}</p>
+          )}
 
           <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
             <label className="block sm:col-span-2 lg:col-span-1">

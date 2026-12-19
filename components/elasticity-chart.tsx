@@ -2,14 +2,7 @@
 
 import React, { useState } from "react";
 import type { ElasticitySimulationResult } from "@/lib/elasticity-simulator";
-
-function formatInr(val: number): string {
-  return new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-    maximumFractionDigits: 2,
-  }).format(val);
-}
+import { formatInr } from "@/lib/format";
 
 export function ElasticityChart({
   simulation,
