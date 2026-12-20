@@ -104,7 +104,7 @@ The table is created automatically on first request in [`lib/db.ts`](lib/db.ts),
 - **Live Demo (Frontend):** https://cloudwise-abes-six.vercel.app/
 - **Health Endpoint:** https://cloudwise-abes-six.vercel.app/health
 - **Public GitHub Repository:** https://github.com/zaid786-collab/CloudWise
-- **Demo Video (2–3 min unlisted):** `[PASTE_VIDEO_URL]`
+- **Demo Video (2–3 min unlisted):** https://drive.google.com/file/d/15EZRqjjTDTcEdN_vWJZWbUx_7PcnHulM/view?usp=drive_link
 
 ## 8. Declaration
 This submission is my own individual work completed within the 48-hour hackathon window, and I can explain every file and perform live parameter changes during evaluation.
