@@ -31,6 +31,7 @@ All system parameters and ABES Cloud rate-card constants are centralized in [`li
 | **Frontend (UI)** | Next.js 16 App Router on Vercel Edge Network | **PaaS** | Automatic Git deploys, static asset CDN caching, and zero server administration. |
 | **Backend (API)** | Next.js Route Handlers on Vercel Serverless Functions | **PaaS / FaaS** | Stateless request execution (`/health`, `/api/estimate`, `/api/scenarios`) that scales to zero when idle. |
 | **Database** | Neon Serverless Postgres (`@neondatabase/serverless`) | **PaaS (DBaaS)** | Persistent JSONB scenario storage over HTTP without managing VM disks or connection pools. |
+| **Object Storage** | Not needed | — | Scenario payloads and computed results fit cleanly in Neon Postgres `JSONB` columns. |
 | **Source & CI** | Public GitHub Repository | **SaaS** | Version control, commit history, and automated preview/production triggers on Vercel. |
 
 ## 4. Proof of Zero Cost
@@ -100,11 +101,13 @@ The table is created automatically on first request in [`lib/db.ts`](lib/db.ts),
 - `GET /api/scenarios/[id]` — Fetches a single saved scenario by ID.
 
 ## 7. Important Links
-- **Live Demo (Frontend):** `[PASTE_VERCEL_URL]`
-- **Health Endpoint:** `[PASTE_VERCEL_URL]/health`
-- **Public GitHub Repository:** `[PASTE_GITHUB_REPO_URL]`
+- **Live Demo (Frontend):** https://cloudwise-abes-six.vercel.app/
+- **Health Endpoint:** https://cloudwise-abes-six.vercel.app/health
+- **Public GitHub Repository:** https://github.com/zaid786-collab/CloudWise
 - **Demo Video (2–3 min unlisted):** `[PASTE_VIDEO_URL]`
 
 ## 8. Declaration
 This submission is my own individual work completed within the 48-hour hackathon window, and I can explain every file and perform live parameter changes during evaluation.
-- **AI Tools Used:** `[LIST AI TOOLS USED AND FOR WHAT, OR "None"]`
+- **AI Tools Used:**
+  1. **ChatGPT** – Used for technical guidance, debugging assistance, architecture planning, and README documentation.
+  2. **Antigravity** – Used for code generation assistance, implementation support, and testing/debugging during development.
